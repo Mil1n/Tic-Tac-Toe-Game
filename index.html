@@ -3,56 +3,197 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Neon Tic-Tac-Toe</title>
+    <title>NeoTac 2025 — Futuristic Tic-Tac-Toe</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body data-theme="neon">
-    <main class="app">
-      <section class="panel game-card">
-        <h1>Neon Tic-Tac-Toe</h1>
-        <p class="subtitle">Play PvP or challenge the AI.</p>
-
-        <div class="top-controls">
-          <label class="mode-control">
-            Mode
-            <select id="modeSelect">
-              <option value="pvp">Player vs Player</option>
-              <option value="ai">Player vs AI</option>
-            </select>
-          </label>
-
-          <label class="mode-control">
-            Theme
-            <select id="themeSelect">
-              <option value="neon">Neon</option>
-              <option value="sunset">Sunset</option>
-              <option value="midnight">Midnight</option>
-            </select>
-          </label>
+  <body data-theme="cosmic">
+    <main class="app-shell">
+      <section class="hero panel" aria-labelledby="gameTitle">
+        <div>
+          <p class="eyebrow">NeoTac OS · Season 05</p>
+          <h1 id="gameTitle">Tic‑Tac‑Toe reborn as a 2025 digital product.</h1>
+          <p class="subtitle">
+            Fast 30–90 second rounds, adaptive AI, power moves, quick reactions, neon glass UI, and a friend-ready Online PvP concept.
+          </p>
         </div>
-
-        <div class="hud">
-          <div class="turn" id="turnText">Turn: X</div>
-          <div class="scoreboard">
-            <div class="score x"><span>X</span><strong id="scoreX">0</strong></div>
-            <div class="score draw"><span>Draw</span><strong id="scoreDraw">0</strong></div>
-            <div class="score o"><span>O</span><strong id="scoreO">0</strong></div>
+        <div class="hero-actions" aria-label="Season status">
+          <div class="rank-card">
+            <span>Rank</span>
+            <strong id="rankText">Bronze I</strong>
           </div>
+          <button id="soundBtn" class="icon-btn" aria-pressed="true" type="button">🔊</button>
         </div>
+      </section>
 
-        <div class="board" id="board" aria-label="Tic Tac Toe Board"></div>
+      <section class="layout">
+        <aside class="panel side-panel" aria-label="Game setup">
+          <div class="section-heading">
+            <span>01</span>
+            <h2>Mode Matrix</h2>
+          </div>
 
-        <div class="controls">
-          <button id="restartBtn" class="btn primary">Restart Round</button>
-          <button id="newMatchBtn" class="btn ghost">New Match</button>
-        </div>
+          <div class="mode-grid" role="group" aria-label="Choose game mode">
+            <button class="mode-card active" type="button" data-mode="classic">
+              <strong>Classic</strong>
+              <span>Pure strategy</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="timed">
+              <strong>Timed</strong>
+              <span>30–90 sec rush</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="powerups">
+              <strong>Power‑Ups</strong>
+              <span>Swap · Block · Double</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="online">
+              <strong>Online PvP</strong>
+              <span>Friend-room demo</span>
+            </button>
+          </div>
+
+          <div class="control-stack">
+            <label>
+              Opponent
+              <select id="opponentSelect">
+                <option value="ai">Adaptive AI</option>
+                <option value="human">Local PvP</option>
+              </select>
+            </label>
+
+            <label>
+              AI Difficulty
+              <select id="difficultySelect">
+                <option value="rookie">Rookie</option>
+                <option value="adaptive" selected>Adaptive</option>
+                <option value="master">Master</option>
+              </select>
+            </label>
+
+            <label>
+              Round Length
+              <select id="timerSelect">
+                <option value="30">30 seconds</option>
+                <option value="60" selected>60 seconds</option>
+                <option value="90">90 seconds</option>
+              </select>
+            </label>
+
+            <label>
+              Visual Theme
+              <select id="themeSelect">
+                <option value="cosmic">Dark · Cosmic</option>
+                <option value="aurora">Dark · Aurora</option>
+                <option value="daylight">Light · Daylight</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="section-heading compact">
+            <span>02</span>
+            <h2>Symbols</h2>
+          </div>
+          <div class="symbol-grid" role="group" aria-label="Choose player symbols">
+            <button class="symbol-option active" data-symbols="XO" type="button">X / O</button>
+            <button class="symbol-option" data-symbols="△◇" type="button">△ / ◇</button>
+            <button class="symbol-option" data-symbols="✦●" type="button">✦ / ●</button>
+          </div>
+
+          <div class="social-card">
+            <div>
+              <span>Friend Code</span>
+              <strong id="roomCode">NEO-2049</strong>
+            </div>
+            <button id="copyRoomBtn" class="btn ghost" type="button">Copy</button>
+          </div>
+        </aside>
+
+        <section class="panel game-panel" aria-label="Game board">
+          <div class="status-bar">
+            <div>
+              <p class="eyebrow">Live Round</p>
+              <h2 id="statusText">Your move, Player X</h2>
+            </div>
+            <div class="timer-pill" id="timerPill" aria-live="polite">∞</div>
+          </div>
+
+          <div class="scoreboard" aria-label="Scoreboard">
+            <div class="score-card x-score">
+              <span id="xLabel">Player X</span>
+              <strong id="scoreX">0</strong>
+            </div>
+            <div class="score-card draw-score">
+              <span>Draws</span>
+              <strong id="scoreDraw">0</strong>
+            </div>
+            <div class="score-card o-score">
+              <span id="oLabel">Player O</span>
+              <strong id="scoreO">0</strong>
+            </div>
+          </div>
+
+          <div class="board-wrap">
+            <div class="board" id="board" aria-label="Tic-Tac-Toe board"></div>
+            <div class="win-line" id="winLine" aria-hidden="true"></div>
+          </div>
+
+          <div class="power-panel" id="powerPanel" aria-label="Power-ups">
+            <button class="power-card" type="button" data-power="swap">
+              <span>⇄</span>
+              <strong>Swap</strong>
+              <small>Change one enemy symbol</small>
+            </button>
+            <button class="power-card" type="button" data-power="block">
+              <span>⛔</span>
+              <strong>Block</strong>
+              <small>Lock a free cell</small>
+            </button>
+            <button class="power-card" type="button" data-power="double">
+              <span>×2</span>
+              <strong>Double</strong>
+              <small>Play twice this turn</small>
+            </button>
+          </div>
+
+          <div class="quick-reactions" aria-label="Quick reactions">
+            <button type="button" data-reaction="🔥">🔥</button>
+            <button type="button" data-reaction="🤖">🤖</button>
+            <button type="button" data-reaction="😮">😮</button>
+            <button type="button" data-reaction="GG">GG</button>
+          </div>
+
+          <div class="action-row">
+            <button id="restartBtn" class="btn primary" type="button">Restart Round</button>
+            <button id="newMatchBtn" class="btn secondary" type="button">New Match</button>
+          </div>
+        </section>
+
+        <aside class="panel side-panel leaderboard-panel" aria-label="Leaderboard and season">
+          <div class="section-heading">
+            <span>03</span>
+            <h2>Season Pulse</h2>
+          </div>
+          <div class="season-meter">
+            <div class="meter-top"><span>XP to Silver</span><strong id="xpText">0 / 5</strong></div>
+            <div class="meter-track"><div id="xpBar"></div></div>
+          </div>
+          <ol class="leaderboard">
+            <li><span>NovaKid</span><strong>1840</strong></li>
+            <li><span>You</span><strong id="ratingText">1000</strong></li>
+            <li><span>PixelGhost</span><strong>940</strong></li>
+          </ol>
+          <div class="online-note">
+            <strong>Online PvP</strong>
+            <p>Ready for real-time matchmaking: room codes, reactions, ratings, and friend invites are represented in the UI.</p>
+          </div>
+        </aside>
       </section>
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="reaction-burst" id="reactionBurst" aria-hidden="true"></div>
 
     <script src="script.js"></script>
   </body>
