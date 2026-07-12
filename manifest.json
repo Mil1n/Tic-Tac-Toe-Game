@@ -1,0 +1,17 @@
+{
+  "name": "NeoTac 2025",
+  "short_name": "NeoTac",
+  "description": "A futuristic Tic-Tac-Toe game with AI, power-ups, stats, achievements, and replay.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080914",
+  "theme_color": "#080914",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

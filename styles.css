@@ -313,3 +313,66 @@ select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+
+.keyboard-note {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.cell.hint {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 46%, transparent), 0 0 30px color-mix(in srgb, var(--accent-2) 32%, transparent);
+}
+
+.cell:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent-2) 82%, white);
+  outline-offset: 3px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+}
+
+.stats-grid div,
+.achievement-list li,
+.history-list li {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.stats-grid div { padding: 0.75rem; }
+.stats-grid span { display: block; color: var(--muted); font-size: 0.72rem; }
+.stats-grid strong { display: block; margin-top: 0.2rem; color: var(--accent-2); }
+
+.achievement-list,
+.history-list {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.achievement-list li,
+.history-list li {
+  padding: 0.7rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.achievement-list li.unlocked { color: var(--text); border-color: color-mix(in srgb, var(--accent-2) 58%, var(--line)); }
+.achievement-list strong,
+.history-list strong { display: block; color: var(--text); }
+.history-list small { color: var(--muted); }
+
+@media (display-mode: standalone) {
+  .hero .eyebrow::after { content: ' · Installed'; }
+}

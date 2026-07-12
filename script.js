@@ -23,6 +23,15 @@ const xpText = document.getElementById('xpText');
 const xpBar = document.getElementById('xpBar');
 const rankText = document.getElementById('rankText');
 const ratingText = document.getElementById('ratingText');
+const hintBtn = document.getElementById('hintBtn');
+const replayBtn = document.getElementById('replayBtn');
+const winRateText = document.getElementById('winRateText');
+const streakText = document.getElementById('streakText');
+const fastestWinText = document.getElementById('fastestWinText');
+const favoriteModeText = document.getElementById('favoriteModeText');
+const achievementList = document.getElementById('achievementList');
+const historyList = document.getElementById('historyList');
+const onlineStatus = document.getElementById('onlineStatus');
 
 const WIN_LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
@@ -42,6 +51,20 @@ const LINE_STYLES = {
 const STORAGE_KEY = 'neotac-2025-state-v1';
 const AI_PLAYER = 'O';
 const HUMAN_PLAYER = 'X';
+const RANKS = [
+  { name: 'Bronze I', xp: 0 },
+  { name: 'Silver III', xp: 5 },
+  { name: 'Gold II', xp: 12 },
+  { name: 'Platinum I', xp: 24 },
+  { name: 'Neon Master', xp: 40 },
+];
+const ACHIEVEMENTS = [
+  { id: 'first-win', title: 'First Spark', description: 'Win your first round.' },
+  { id: 'three-move', title: 'Clean Line', description: 'Win with only three marks.' },
+  { id: 'master-slayer', title: 'Master Slayer', description: 'Beat Master AI.' },
+  { id: 'power-user', title: 'Power User', description: 'Win a Power-Ups round.' },
+  { id: 'speed-runner', title: 'Speed Runner', description: 'Win a timed round with 20+ seconds left.' },
+];
 
 let cells = Array(9).fill('');
 let blockedCells = new Set();
@@ -51,6 +74,11 @@ let selectedPower = '';
 let doubleMovesRemaining = 0;
 let lastMove = -1;
 let timerId = 0;
+let roundStartedAt = Date.now();
+let moveLog = [];
+let replayTimerId = 0;
+let hintIndex = -1;
+let focusedCell = 0;
 let secondsLeft = Number(timerSelect.value);
 let state = {
   mode: 'classic',
@@ -64,6 +92,9 @@ let state = {
   sound: true,
   xp: 0,
   rating: 1000,
+  stats: { wins: 0, losses: 0, draws: 0, streak: 0, fastestWin: null, modes: { classic: 0, timed: 0, powerups: 0, online: 0 } },
+  history: [],
+  achievements: [],
 };
 
 const audio = {
@@ -99,7 +130,15 @@ function loadState() {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return;
   const stored = JSON.parse(raw);
-  state = { ...state, ...stored, scores: { ...state.scores, ...stored.scores }, usedPowers: { X: [], O: [] } };
+  state = {
+    ...state,
+    ...stored,
+    scores: { ...state.scores, ...stored.scores },
+    stats: { ...state.stats, ...stored.stats, modes: { ...state.stats.modes, ...stored.stats?.modes } },
+    usedPowers: { X: [], O: [] },
+    history: stored.history || [],
+    achievements: stored.achievements || [],
+  };
 }
 
 function currentSymbol(player = turn) {
@@ -119,11 +158,13 @@ function renderBoard(highlight = []) {
     if (blockedCells.has(index)) classes.push('blocked');
     if (highlight.includes(index)) classes.push('win');
     if (index === lastMove) classes.push('pop');
+    if (index === hintIndex) classes.push('hint');
 
     btn.className = classes.join(' ');
     btn.type = 'button';
     btn.textContent = blockedCells.has(index) ? '✕' : (value ? currentSymbol(value) : '');
-    btn.ariaLabel = `Cell ${index + 1}${value ? ` occupied by ${value}` : ''}`;
+    btn.ariaLabel = `Cell ${index + 1}${value ? ` occupied by ${value}` : blockedCells.has(index) ? ' blocked' : ' empty'}`;
+    btn.tabIndex = index === focusedCell ? 0 : -1;
     btn.disabled = gameOver || isAiTurn() || (Boolean(value) && selectedPower !== 'swap') || (blockedCells.has(index) && selectedPower !== 'swap');
     btn.addEventListener('click', () => handleCellClick(index));
     boardEl.appendChild(btn);
@@ -146,7 +187,10 @@ function renderBoard(highlight = []) {
   updateStatus();
   updatePowerButtons();
   updateSeason();
+  updateIntel();
+  replayBtn.disabled = state.history.length === 0;
 }
+
 
 function updateStatus() {
   if (gameOver) return;
@@ -175,11 +219,129 @@ function updatePowerButtons() {
 }
 
 function updateSeason() {
-  const cappedXp = Math.min(state.xp, 5);
-  xpText.textContent = `${cappedXp} / 5`;
-  xpBar.style.width = `${(cappedXp / 5) * 100}%`;
+  const nextRank = RANKS.find((rank) => rank.xp > state.xp) || RANKS[RANKS.length - 1];
+  const currentRank = [...RANKS].reverse().find((rank) => state.xp >= rank.xp) || RANKS[0];
+  const previousXp = currentRank.xp;
+  const span = Math.max(1, nextRank.xp - previousXp);
+  const progress = Math.min(1, (state.xp - previousXp) / span);
+  xpText.textContent = nextRank === currentRank ? `${state.xp} XP` : `${state.xp} / ${nextRank.xp}`;
+  xpBar.style.width = `${progress * 100}%`;
   ratingText.textContent = state.rating;
-  rankText.textContent = state.xp >= 5 ? 'Silver III' : 'Bronze I';
+  rankText.textContent = currentRank.name;
+}
+
+function updateIntel() {
+  const totalFinished = state.stats.wins + state.stats.losses + state.stats.draws;
+  winRateText.textContent = totalFinished ? `${Math.round((state.stats.wins / totalFinished) * 100)}%` : '0%';
+  streakText.textContent = state.stats.streak;
+  fastestWinText.textContent = state.stats.fastestWin ? `${state.stats.fastestWin}s` : '—';
+  const favorite = Object.entries(state.stats.modes).sort((a, b) => b[1] - a[1])[0]?.[0] || 'classic';
+  favoriteModeText.textContent = favorite[0].toUpperCase() + favorite.slice(1);
+
+  achievementList.innerHTML = ACHIEVEMENTS.map((achievement) => {
+    const unlocked = state.achievements.includes(achievement.id);
+    return `<li class="${unlocked ? 'unlocked' : ''}"><strong>${unlocked ? '🏆' : '🔒'} ${achievement.title}</strong>${achievement.description}</li>`;
+  }).join('');
+
+  historyList.innerHTML = state.history.length
+    ? state.history.slice(0, 6).map((entry) => `<li><strong>${entry.result} · ${entry.mode}</strong><small>${entry.moves} moves · ${entry.duration}s · ${entry.when}</small></li>`).join('')
+    : '<li>No completed rounds yet.</li>';
+
+  onlineStatus.textContent = state.mode === 'online'
+    ? `Room ${roomCode.textContent} is staged for friend-code PvP. Local sync is active; connect a realtime backend next.`
+    : 'Friend-room demo is ready. Copy a code, invite a friend, and sync the room in a future backend.';
+}
+
+function unlockAchievement(id) {
+  if (state.achievements.includes(id)) return;
+  state.achievements.push(id);
+  const achievement = ACHIEVEMENTS.find((item) => item.id === id);
+  if (achievement) showToast(`Achievement unlocked: ${achievement.title}`);
+}
+
+function recordRound(result, winner = '') {
+  const duration = Math.max(1, Math.round((Date.now() - roundStartedAt) / 1000));
+  state.stats.modes[state.mode] = (state.stats.modes[state.mode] || 0) + 1;
+  if (result === 'win') {
+    state.stats.wins += 1;
+    state.stats.streak += 1;
+    state.stats.fastestWin = state.stats.fastestWin ? Math.min(state.stats.fastestWin, duration) : duration;
+    unlockAchievement('first-win');
+    if (cells.filter((cell) => cell === HUMAN_PLAYER).length === 3) unlockAchievement('three-move');
+    if (state.difficulty === 'master' && state.opponent === 'ai') unlockAchievement('master-slayer');
+    if (state.mode === 'powerups') unlockAchievement('power-user');
+    if (state.mode === 'timed' && secondsLeft >= 20) unlockAchievement('speed-runner');
+  } else if (result === 'loss') {
+    state.stats.losses += 1;
+    state.stats.streak = 0;
+  } else {
+    state.stats.draws += 1;
+  }
+
+  state.history.unshift({
+    result: winner ? `Player ${currentSymbol(winner)} ${result}` : result,
+    mode: state.mode,
+    moves: moveLog.length,
+    duration,
+    when: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    replay: [...moveLog],
+  });
+  state.history = state.history.slice(0, 20);
+}
+
+function showHint() {
+  if (gameOver || isAiTurn()) return;
+  const move = findTacticalMove(turn) ?? findTacticalMove(turn === 'X' ? 'O' : 'X') ?? chooseStrategicMove(turn);
+  if (move == null || move === -1) return showToast('No useful hint available.');
+  hintIndex = move;
+  renderBoard();
+  showToast(`Hint: try cell ${move + 1}.`);
+  window.clearTimeout(showHint.timeoutId);
+  showHint.timeoutId = window.setTimeout(() => { hintIndex = -1; renderBoard(); }, 2200);
+}
+
+function chooseStrategicMove(player) {
+  const available = cells.map((value, index) => (!value && !blockedCells.has(index) ? index : -1)).filter((index) => index !== -1);
+  if (!available.length) return -1;
+  if (available.includes(4)) return 4;
+  return available.find((index) => [0, 2, 6, 8].includes(index)) ?? available[0];
+}
+
+function replayLastRound() {
+  const last = state.history[0];
+  if (!last?.replay?.length) return;
+  window.clearInterval(replayTimerId);
+  const snapshot = { cells: [...cells], blocked: new Set(blockedCells), turn, gameOver, lastMove };
+  cells = Array(9).fill('');
+  blockedCells = new Set();
+  roundStartedAt = Date.now();
+  moveLog = [];
+  hintIndex = -1;
+  gameOver = true;
+  lastMove = -1;
+  winLineEl.classList.remove('show');
+  let step = 0;
+  renderBoard();
+  showToast('Replaying last round...');
+  replayTimerId = window.setInterval(() => {
+    const move = last.replay[step];
+    if (!move) {
+      window.clearInterval(replayTimerId);
+      cells = snapshot.cells;
+      blockedCells = snapshot.blocked;
+      turn = snapshot.turn;
+      gameOver = snapshot.gameOver;
+      lastMove = snapshot.lastMove;
+      renderBoard();
+      showToast('Replay finished.');
+      return;
+    }
+    if (move.type === 'block') blockedCells.add(move.index);
+    else if (move.type !== 'double') cells[move.index] = move.player;
+    lastMove = move.index;
+    renderBoard();
+    step += 1;
+  }, 520);
 }
 
 function handleCellClick(index) {
@@ -194,6 +356,7 @@ function handleCellClick(index) {
 function placeMark(index) {
   if (cells[index] || blockedCells.has(index)) return;
   cells[index] = turn;
+  moveLog.push({ player: turn, index, type: 'mark' });
   lastMove = index;
   vibrate(14);
   audio.move();
@@ -204,6 +367,7 @@ function placeMark(index) {
     doubleMovesRemaining -= 1;
     showToast('Double Move: take your bonus tap.');
     renderBoard();
+    if (isAiTurn()) window.setTimeout(aiMove, 430);
     return;
   }
 
@@ -224,12 +388,14 @@ function usePower(index) {
     const enemy = turn === 'X' ? 'O' : 'X';
     if (cells[index] !== enemy) return showToast('Swap can only target an enemy mark.');
     cells[index] = turn;
+    moveLog.push({ player: turn, index, type: 'swap' });
     lastMove = index;
   }
 
   if (selectedPower === 'block') {
     if (cells[index] || blockedCells.has(index)) return showToast('Block needs an empty cell.');
     blockedCells.add(index);
+    moveLog.push({ player: turn, index, type: 'block' });
     lastMove = index;
   }
 
@@ -242,6 +408,7 @@ function usePower(index) {
   }
 
   state.usedPowers[turn].push(selectedPower);
+  if (selectedPower === 'double') moveLog.push({ player: turn, index, type: 'double' });
   const consumedPower = selectedPower;
   selectedPower = '';
   saveState();
@@ -270,6 +437,7 @@ function checkRoundEnd() {
     } else {
       state.rating = Math.max(800, state.rating - 8);
     }
+    recordRound(winData.winner === HUMAN_PLAYER ? 'win' : 'loss', winData.winner);
     stopTimer();
     renderBoard(winData.line);
     drawWinLine(winData.line);
@@ -284,6 +452,7 @@ function checkRoundEnd() {
     gameOver = true;
     state.scores.draw += 1;
     state.xp += 0.5;
+    recordRound('draw');
     stopTimer();
     renderBoard();
     statusText.textContent = 'Draw — the grid is perfectly balanced.';
@@ -309,9 +478,26 @@ function drawWinLine(line) {
 
 function aiMove() {
   if (!isAiTurn()) return;
+  if (state.mode === 'powerups' && tryAiPower()) return;
   const move = chooseAiMove();
   if (move === -1) return;
   placeMark(move);
+}
+
+function tryAiPower() {
+  const enemyThreat = findTacticalMove(HUMAN_PLAYER);
+  if (enemyThreat != null && !state.usedPowers.O.includes('block')) {
+    selectedPower = 'block';
+    usePower(enemyThreat);
+    return true;
+  }
+  const winMove = findTacticalMove(AI_PLAYER);
+  if (winMove != null && !state.usedPowers.O.includes('double')) {
+    selectedPower = 'double';
+    usePower(-1);
+    return false;
+  }
+  return false;
 }
 
 function chooseAiMove() {
@@ -367,6 +553,9 @@ function minimax(board, currentTurn) {
 function restartRound(message = 'Round rebooted') {
   cells = Array(9).fill('');
   blockedCells = new Set();
+  roundStartedAt = Date.now();
+  moveLog = [];
+  hintIndex = -1;
   turn = HUMAN_PLAYER;
   gameOver = false;
   selectedPower = '';
@@ -409,8 +598,14 @@ function finishByTimer() {
   gameOver = true;
   const xCount = cells.filter((cell) => cell === 'X').length;
   const oCount = cells.filter((cell) => cell === 'O').length;
-  if (xCount === oCount) state.scores.draw += 1;
-  else state.scores[xCount > oCount ? 'X' : 'O'] += 1;
+  if (xCount === oCount) {
+    state.scores.draw += 1;
+    recordRound('draw');
+  } else {
+    const winner = xCount > oCount ? 'X' : 'O';
+    state.scores[winner] += 1;
+    recordRound(winner === HUMAN_PLAYER ? 'win' : 'loss', winner);
+  }
   statusText.textContent = xCount === oCount ? 'Time! Draw by equal control.' : 'Time! Territory advantage decides the round.';
   showToast(statusText.textContent);
   audio.draw();
@@ -467,10 +662,30 @@ function wireEvents() {
   soundBtn.addEventListener('click', () => { state.sound = !state.sound; renderBoard(); saveState(); });
   restartBtn.addEventListener('click', () => restartRound());
   newMatchBtn.addEventListener('click', newMatch);
+  hintBtn.addEventListener('click', showHint);
+  replayBtn.addEventListener('click', replayLastRound);
   copyRoomBtn.addEventListener('click', () => {
     navigator.clipboard?.writeText(roomCode.textContent);
     showToast('Friend code copied for Online PvP.');
   });
+  boardEl.addEventListener('keydown', handleBoardKeys);
+  window.addEventListener('keydown', handleGlobalKeys);
+}
+
+function handleBoardKeys(event) {
+  const deltas = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 };
+  if (event.key in deltas) {
+    event.preventDefault();
+    focusedCell = (focusedCell + deltas[event.key] + 9) % 9;
+    renderBoard();
+    boardEl.children[focusedCell]?.focus();
+  }
+}
+
+function handleGlobalKeys(event) {
+  if (event.target.matches('input, select, textarea')) return;
+  if (event.key.toLowerCase() === 'h') showHint();
+  if (event.key.toLowerCase() === 'r') replayLastRound();
 }
 
 function showReaction(reaction) {
@@ -487,7 +702,12 @@ function boot() {
   document.querySelectorAll('.mode-card').forEach((button) => button.classList.toggle('active', button.dataset.mode === state.mode));
   document.querySelectorAll('.symbol-option').forEach((button) => button.classList.toggle('active', button.dataset.symbols === state.symbols.join('')));
   resetTimer();
+  registerServiceWorker();
   renderBoard();
+}
+
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 boot();
