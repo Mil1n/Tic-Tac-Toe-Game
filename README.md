@@ -37,6 +37,12 @@
   - leaderboard mock
   - сезонный XP и рейтинг
   - кастомизация символов
+- 📈 **Метапрогресс и обучение**:
+  - статистика игрока, streak и любимый режим
+  - история последних матчей с replay
+  - achievements и расширенная ранговая лестница
+  - подсказки для следующего хода
+  - клавиатурное управление и PWA/offline shell
 
 ---
 
@@ -46,7 +52,10 @@
 .
 ├── index.html    # Семантическая разметка игрового интерфейса
 ├── styles.css    # Glassmorphism, responsive layout, темы и анимации
-├── script.js     # Логика режимов, AI, power-ups, таймеров и состояния
+├── script.js     # Логика режимов, AI, power-ups, таймеров, replay и состояния
+├── manifest.json # PWA metadata
+├── sw.js         # Offline cache service worker
+├── icon.svg      # PWA icon
 └── README.md
 ```
 
@@ -72,6 +81,7 @@ python3 -m http.server 8080
 - LocalStorage
 - Web Audio API
 - Vibration API
+- Service Worker / Web App Manifest
 
 ---
 

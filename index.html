@@ -7,6 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#080914" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body data-theme="cosmic">
@@ -167,7 +169,10 @@
           <div class="action-row">
             <button id="restartBtn" class="btn primary" type="button">Restart Round</button>
             <button id="newMatchBtn" class="btn secondary" type="button">New Match</button>
+            <button id="hintBtn" class="btn ghost" type="button">Hint</button>
+            <button id="replayBtn" class="btn ghost" type="button" disabled>Replay Last</button>
           </div>
+          <p class="keyboard-note">Keyboard: arrows move focus, Enter places mark, H asks for a hint, R replays.</p>
         </section>
 
         <aside class="panel side-panel leaderboard-panel" aria-label="Leaderboard and season">
@@ -186,8 +191,31 @@
           </ol>
           <div class="online-note">
             <strong>Online PvP</strong>
-            <p>Ready for real-time matchmaking: room codes, reactions, ratings, and friend invites are represented in the UI.</p>
+            <p id="onlineStatus">Friend-room demo is ready. Copy a code, invite a friend, and sync the room in a future backend.</p>
           </div>
+
+          <div class="section-heading compact">
+            <span>04</span>
+            <h2>Player Intel</h2>
+          </div>
+          <div class="stats-grid" aria-label="Player statistics">
+            <div><span>Win rate</span><strong id="winRateText">0%</strong></div>
+            <div><span>Streak</span><strong id="streakText">0</strong></div>
+            <div><span>Fastest</span><strong id="fastestWinText">—</strong></div>
+            <div><span>Fav mode</span><strong id="favoriteModeText">Classic</strong></div>
+          </div>
+
+          <div class="section-heading compact">
+            <span>05</span>
+            <h2>Achievements</h2>
+          </div>
+          <ul class="achievement-list" id="achievementList" aria-label="Achievements"></ul>
+
+          <div class="section-heading compact">
+            <span>06</span>
+            <h2>Match History</h2>
+          </div>
+          <ol class="history-list" id="historyList" aria-label="Recent match history"></ol>
         </aside>
       </section>
     </main>
