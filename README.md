@@ -52,7 +52,10 @@
 .
 ├── index.html    # Семантическая разметка игрового интерфейса
 ├── styles.css    # Glassmorphism, responsive layout, темы и анимации
-├── script.js     # Логика режимов, AI, power-ups, таймеров, replay и состояния
+├── script.js     # DOM, режимы, power-ups, таймеры, replay и состояние
+├── game-core.js  # Чистая игровая логика и AI для браузера и тестов
+├── tests/        # Node test runner coverage для ядра игры
+├── package.json  # Скрипт npm test
 ├── manifest.json # PWA metadata
 ├── sw.js         # Offline cache service worker
 ├── icon.svg      # PWA icon
@@ -71,6 +74,12 @@ python3 -m http.server 8080
 
 Затем перейдите на `http://localhost:8080`.
 
+Проверка чистой игровой логики:
+
+```bash
+npm test
+```
+
 ---
 
 ## 🛠 Технологии
@@ -82,6 +91,7 @@ python3 -m http.server 8080
 - Web Audio API
 - Vibration API
 - Service Worker / Web App Manifest
+- Node.js test runner
 
 ---
 

@@ -137,7 +137,7 @@
           </div>
 
           <div class="board-wrap">
-            <div class="board" id="board" aria-label="Tic-Tac-Toe board"></div>
+            <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board"></div>
             <div class="win-line" id="winLine" aria-hidden="true"></div>
           </div>
 
@@ -171,6 +171,7 @@
             <button id="newMatchBtn" class="btn secondary" type="button">New Match</button>
             <button id="hintBtn" class="btn ghost" type="button">Hint</button>
             <button id="replayBtn" class="btn ghost" type="button" disabled>Replay Last</button>
+            <button id="replayStepBtn" class="btn ghost" type="button" disabled>Replay Step</button>
           </div>
           <p class="keyboard-note">Keyboard: arrows move focus, Enter places mark, H asks for a hint, R replays.</p>
         </section>
@@ -204,6 +205,7 @@
             <div><span>Fastest</span><strong id="fastestWinText">—</strong></div>
             <div><span>Fav mode</span><strong id="favoriteModeText">Classic</strong></div>
           </div>
+          <button id="resetStatsBtn" class="btn ghost wide" type="button">Reset Stats</button>
 
           <div class="section-heading compact">
             <span>05</span>
@@ -223,6 +225,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="reaction-burst" id="reactionBurst" aria-hidden="true"></div>
 
+    <script src="game-core.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

@@ -25,6 +25,7 @@ const rankText = document.getElementById('rankText');
 const ratingText = document.getElementById('ratingText');
 const hintBtn = document.getElementById('hintBtn');
 const replayBtn = document.getElementById('replayBtn');
+const replayStepBtn = document.getElementById('replayStepBtn');
 const winRateText = document.getElementById('winRateText');
 const streakText = document.getElementById('streakText');
 const fastestWinText = document.getElementById('fastestWinText');
@@ -32,12 +33,10 @@ const favoriteModeText = document.getElementById('favoriteModeText');
 const achievementList = document.getElementById('achievementList');
 const historyList = document.getElementById('historyList');
 const onlineStatus = document.getElementById('onlineStatus');
+const resetStatsBtn = document.getElementById('resetStatsBtn');
+const core = window.NeoTacCore;
 
-const WIN_LINES = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6],
-];
+const WIN_LINES = core.WIN_LINES;
 const LINE_STYLES = {
   '0,1,2': { top: '16.66%', left: '8%', width: '84%', rotate: '0deg' },
   '3,4,5': { top: '50%', left: '8%', width: '84%', rotate: '0deg' },
@@ -79,6 +78,7 @@ let moveLog = [];
 let replayTimerId = 0;
 let hintIndex = -1;
 let focusedCell = 0;
+let replayState = null;
 let secondsLeft = Number(timerSelect.value);
 let state = {
   mode: 'classic',
@@ -162,6 +162,9 @@ function renderBoard(highlight = []) {
 
     btn.className = classes.join(' ');
     btn.type = 'button';
+    btn.setAttribute('role', 'gridcell');
+    btn.setAttribute('aria-rowindex', String(Math.floor(index / 3) + 1));
+    btn.setAttribute('aria-colindex', String((index % 3) + 1));
     btn.textContent = blockedCells.has(index) ? '✕' : (value ? currentSymbol(value) : '');
     btn.ariaLabel = `Cell ${index + 1}${value ? ` occupied by ${value}` : blockedCells.has(index) ? ' blocked' : ' empty'}`;
     btn.tabIndex = index === focusedCell ? 0 : -1;
@@ -189,6 +192,7 @@ function renderBoard(highlight = []) {
   updateSeason();
   updateIntel();
   replayBtn.disabled = state.history.length === 0;
+  replayStepBtn.disabled = !state.history[0]?.replay?.length;
 }
 
 
@@ -291,7 +295,7 @@ function recordRound(result, winner = '') {
 
 function showHint() {
   if (gameOver || isAiTurn()) return;
-  const move = findTacticalMove(turn) ?? findTacticalMove(turn === 'X' ? 'O' : 'X') ?? chooseStrategicMove(turn);
+  const move = findTacticalMove(turn) ?? findTacticalMove(turn === 'X' ? 'O' : 'X') ?? chooseStrategicMove();
   if (move == null || move === -1) return showToast('No useful hint available.');
   hintIndex = move;
   renderBoard();
@@ -300,48 +304,72 @@ function showHint() {
   showHint.timeoutId = window.setTimeout(() => { hintIndex = -1; renderBoard(); }, 2200);
 }
 
-function chooseStrategicMove(player) {
-  const available = cells.map((value, index) => (!value && !blockedCells.has(index) ? index : -1)).filter((index) => index !== -1);
-  if (!available.length) return -1;
-  if (available.includes(4)) return 4;
-  return available.find((index) => [0, 2, 6, 8].includes(index)) ?? available[0];
+function chooseStrategicMove() {
+  return core.chooseStrategicMove(cells, blockedCells);
+}
+
+function createReplaySession() {
+  const last = state.history[0];
+  if (!last?.replay?.length) return null;
+  window.clearInterval(replayTimerId);
+  return {
+    moves: last.replay,
+    step: 0,
+    cells: Array(9).fill(''),
+    blockedCells: new Set(),
+    snapshot: { cells: [...cells], blocked: new Set(blockedCells), turn, gameOver, lastMove },
+  };
+}
+
+function renderReplayStep() {
+  if (!replayState) return false;
+  const move = replayState.moves[replayState.step];
+  if (!move) {
+    restoreReplaySnapshot();
+    showToast('Replay finished.');
+    return false;
+  }
+  if (move.type === 'block') replayState.blockedCells.add(move.index);
+  else if (move.type !== 'double') replayState.cells[move.index] = move.player;
+  cells = [...replayState.cells];
+  blockedCells = new Set(replayState.blockedCells);
+  gameOver = true;
+  lastMove = move.index;
+  replayState.step += 1;
+  renderBoard();
+  return true;
+}
+
+function restoreReplaySnapshot() {
+  if (!replayState) return;
+  window.clearInterval(replayTimerId);
+  cells = replayState.snapshot.cells;
+  blockedCells = replayState.snapshot.blocked;
+  turn = replayState.snapshot.turn;
+  gameOver = replayState.snapshot.gameOver;
+  lastMove = replayState.snapshot.lastMove;
+  replayState = null;
+  renderBoard();
 }
 
 function replayLastRound() {
-  const last = state.history[0];
-  if (!last?.replay?.length) return;
-  window.clearInterval(replayTimerId);
-  const snapshot = { cells: [...cells], blocked: new Set(blockedCells), turn, gameOver, lastMove };
-  cells = Array(9).fill('');
-  blockedCells = new Set();
-  roundStartedAt = Date.now();
-  moveLog = [];
-  hintIndex = -1;
-  gameOver = true;
-  lastMove = -1;
+  replayState = createReplaySession();
+  if (!replayState) return;
   winLineEl.classList.remove('show');
-  let step = 0;
   renderBoard();
   showToast('Replaying last round...');
   replayTimerId = window.setInterval(() => {
-    const move = last.replay[step];
-    if (!move) {
-      window.clearInterval(replayTimerId);
-      cells = snapshot.cells;
-      blockedCells = snapshot.blocked;
-      turn = snapshot.turn;
-      gameOver = snapshot.gameOver;
-      lastMove = snapshot.lastMove;
-      renderBoard();
-      showToast('Replay finished.');
-      return;
-    }
-    if (move.type === 'block') blockedCells.add(move.index);
-    else if (move.type !== 'double') cells[move.index] = move.player;
-    lastMove = move.index;
-    renderBoard();
-    step += 1;
+    if (!renderReplayStep()) window.clearInterval(replayTimerId);
   }, 520);
+}
+
+function replayOneStep() {
+  if (!replayState) {
+    replayState = createReplaySession();
+    if (!replayState) return;
+    winLineEl.classList.remove('show');
+  }
+  renderReplayStep();
 }
 
 function handleCellClick(index) {
@@ -419,11 +447,7 @@ function usePower(index) {
 }
 
 function findWin(board = cells) {
-  for (const line of WIN_LINES) {
-    const [a, b, c] = line;
-    if (board[a] && board[a] === board[b] && board[b] === board[c]) return { winner: board[a], line };
-  }
-  return null;
+  return core.findWin(board);
 }
 
 function checkRoundEnd() {
@@ -501,53 +525,26 @@ function tryAiPower() {
 }
 
 function chooseAiMove() {
-  const available = cells.map((value, index) => (!value && !blockedCells.has(index) ? index : -1)).filter((index) => index !== -1);
-  if (!available.length) return -1;
-
-  const difficulty = state.difficulty === 'adaptive' ? adaptiveDifficulty() : state.difficulty;
-  if (difficulty === 'rookie') return available[Math.floor(Math.random() * available.length)];
-  if (difficulty === 'master') return minimax([...cells], AI_PLAYER).index ?? available[0];
-
-  const tactical = findTacticalMove(AI_PLAYER) ?? findTacticalMove(HUMAN_PLAYER);
-  return tactical ?? available[Math.floor(Math.random() * available.length)];
+  return core.chooseAiMove({
+    board: cells,
+    blockedCells,
+    difficulty: state.difficulty,
+    scores: state.scores,
+    aiPlayer: AI_PLAYER,
+    humanPlayer: HUMAN_PLAYER,
+  });
 }
 
 function adaptiveDifficulty() {
-  const delta = state.scores.X - state.scores.O;
-  if (delta >= 2) return 'master';
-  if (delta <= -2) return 'rookie';
-  return 'balanced';
+  return core.adaptiveDifficulty(state.scores.X, state.scores.O);
 }
 
 function findTacticalMove(player) {
-  for (let i = 0; i < cells.length; i += 1) {
-    if (cells[i] || blockedCells.has(i)) continue;
-    const test = [...cells];
-    test[i] = player;
-    if (findWin(test)) return i;
-  }
-  return null;
+  return core.findTacticalMove(cells, player, blockedCells);
 }
 
 function minimax(board, currentTurn) {
-  const result = findWin(board);
-  if (result?.winner === AI_PLAYER) return { score: 10 };
-  if (result?.winner === HUMAN_PLAYER) return { score: -10 };
-
-  const available = board.map((value, index) => (!value && !blockedCells.has(index) ? index : -1)).filter((index) => index !== -1);
-  if (!available.length) return { score: 0 };
-
-  const moves = available.map((index) => {
-    board[index] = currentTurn;
-    const nextTurn = currentTurn === 'O' ? 'X' : 'O';
-    const score = minimax(board, nextTurn).score;
-    board[index] = '';
-    return { index, score };
-  });
-
-  return currentTurn === AI_PLAYER
-    ? moves.reduce((best, move) => (move.score > best.score ? move : best), { score: -Infinity })
-    : moves.reduce((best, move) => (move.score < best.score ? move : best), { score: Infinity });
+  return core.minimax(board, currentTurn, AI_PLAYER, HUMAN_PLAYER, blockedCells);
 }
 
 function restartRound(message = 'Round rebooted') {
@@ -664,6 +661,8 @@ function wireEvents() {
   newMatchBtn.addEventListener('click', newMatch);
   hintBtn.addEventListener('click', showHint);
   replayBtn.addEventListener('click', replayLastRound);
+  replayStepBtn.addEventListener('click', replayOneStep);
+  resetStatsBtn.addEventListener('click', resetStats);
   copyRoomBtn.addEventListener('click', () => {
     navigator.clipboard?.writeText(roomCode.textContent);
     showToast('Friend code copied for Online PvP.');
@@ -673,6 +672,11 @@ function wireEvents() {
 }
 
 function handleBoardKeys(event) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    handleCellClick(focusedCell);
+    return;
+  }
   const deltas = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 };
   if (event.key in deltas) {
     event.preventDefault();
@@ -686,6 +690,19 @@ function handleGlobalKeys(event) {
   if (event.target.matches('input, select, textarea')) return;
   if (event.key.toLowerCase() === 'h') showHint();
   if (event.key.toLowerCase() === 'r') replayLastRound();
+}
+
+function resetStats() {
+  state.scores = { X: 0, O: 0, draw: 0 };
+  state.xp = 0;
+  state.rating = 1000;
+  state.stats = { wins: 0, losses: 0, draws: 0, streak: 0, fastestWin: null, modes: { classic: 0, timed: 0, powerups: 0, online: 0 } };
+  state.history = [];
+  state.achievements = [];
+  replayState = null;
+  saveState();
+  renderBoard();
+  showToast('Player stats reset.');
 }
 
 function showReaction(reaction) {
@@ -707,7 +724,9 @@ function boot() {
 }
 
 function registerServiceWorker() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch((error) => console.warn('Service worker registration failed', error));
+  }
 }
 
 boot();
