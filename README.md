@@ -37,6 +37,12 @@
   - leaderboard mock
   - сезонный XP и рейтинг
   - кастомизация символов
+- 📈 **Метапрогресс и обучение**:
+  - статистика игрока, streak и любимый режим
+  - история последних матчей с replay
+  - achievements и расширенная ранговая лестница
+  - подсказки для следующего хода
+  - клавиатурное управление и PWA/offline shell
 
 ---
 
@@ -46,7 +52,13 @@
 .
 ├── index.html    # Семантическая разметка игрового интерфейса
 ├── styles.css    # Glassmorphism, responsive layout, темы и анимации
-├── script.js     # Логика режимов, AI, power-ups, таймеров и состояния
+├── script.js     # DOM, режимы, power-ups, таймеры, replay и состояние
+├── game-core.js  # Чистая игровая логика и AI для браузера и тестов
+├── tests/        # Node test runner coverage для ядра игры
+├── package.json  # Скрипт npm test
+├── manifest.json # PWA metadata
+├── sw.js         # Offline cache service worker
+├── icon.svg      # PWA icon
 └── README.md
 ```
 
@@ -62,6 +74,12 @@ python3 -m http.server 8080
 
 Затем перейдите на `http://localhost:8080`.
 
+Проверка чистой игровой логики:
+
+```bash
+npm test
+```
+
 ---
 
 ## 🛠 Технологии
@@ -72,6 +90,8 @@ python3 -m http.server 8080
 - LocalStorage
 - Web Audio API
 - Vibration API
+- Service Worker / Web App Manifest
+- Node.js test runner
 
 ---
 
