@@ -42,7 +42,7 @@
     return available.find((index) => [0, 2, 6, 8].includes(index)) ?? available[0];
   }
 
-  function minimax(board, currentTurn, aiPlayer = 'O', humanPlayer = 'X', blockedCells = []) {
+  function minimax(board, currentTurn, aiPlayer = 'O', humanPlayer = 'X', blockedCells = [], cache = new Map()) {
     const result = findWin(board);
     if (result?.winner === aiPlayer) return { score: 10 };
     if (result?.winner === humanPlayer) return { score: -10 };
@@ -50,17 +50,22 @@
     const available = availableMoves(board, blockedCells);
     if (!available.length) return { score: 0 };
 
+    // One cache per search, with a fixed pair of players and blocked cells.
+    const key = currentTurn + board.map(cell => cell || '-').join('');
+    if (cache.has(key)) return cache.get(key);
     const moves = available.map((index) => {
       board[index] = currentTurn;
       const nextTurn = currentTurn === aiPlayer ? humanPlayer : aiPlayer;
-      const score = minimax(board, nextTurn, aiPlayer, humanPlayer, blockedCells).score;
+      const score = minimax(board, nextTurn, aiPlayer, humanPlayer, blockedCells, cache).score;
       board[index] = '';
       return { index, score };
     });
 
-    return currentTurn === aiPlayer
+    const best = currentTurn === aiPlayer
       ? moves.reduce((best, move) => (move.score > best.score ? move : best), { score: -Infinity })
       : moves.reduce((best, move) => (move.score < best.score ? move : best), { score: Infinity });
+    cache.set(key, best);
+    return best;
   }
 
   function adaptiveDifficulty(xScore, oScore) {

@@ -1,6 +1,15 @@
 {
+  "name": "neotac",
+  "version": "2.0.0",
+  "private": true,
+  "description": "NeoTac — local and online tic-tac-toe arcade",
+  "engines": { "node": ">=22.14" },
   "scripts": {
+    "start": "node server.js",
     "test": "node --test"
   },
-  "devDependencies": {}
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  }
 }
