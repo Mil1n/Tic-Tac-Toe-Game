@@ -135,4 +135,4 @@ Choose **Friend** to share a device. For remote classic play, open **Online → 
 
 ---
 
-MIT · Шрифты [Manrope](assets/fonts/manrope-LICENSE.txt) и [Unbounded](assets/fonts/unbounded-LICENSE.txt) распространяются по SIL Open Font License 1.1.
+[Лицензия Mil1n](LICENSE) применяется к новым авторским материалам. Права на ранее выпущенные под MIT материалы сохраняются. · Шрифты [Manrope](assets/fonts/manrope-LICENSE.txt) и [Unbounded](assets/fonts/unbounded-LICENSE.txt) распространяются по SIL Open Font License 1.1.
