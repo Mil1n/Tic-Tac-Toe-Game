@@ -166,3 +166,13 @@ test('online wins belong to the correct seat and leave the offline match intact'
   assert.deepEqual(p.scores, { X: 0, O: 0, draw: 0 });
   assert.equal(p.rating, 1000);
 });
+
+test('practice replay returns the original state after undo including infinity queues', () => {
+  const initial = run('infinity',[0,4,1,5]);
+  const record={initial,moves:[{i:7},{i:6},{i:2}]};
+  const trial=rules.position(record,3);
+  assert.notDeepEqual(trial.board,initial.board);
+  assert.deepEqual(rules.position(record,0),initial);
+  const back=rules.position(record,2);
+  assert.deepEqual(back,run('infinity',[0,4,1,5,7,6]));
+});
