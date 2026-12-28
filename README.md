@@ -139,3 +139,6 @@ Choose **Friend** to share a device. For remote classic play, open **Online → 
 ---
 
 [Лицензия Mil1n](LICENSE) применяется к новым авторским материалам. Права на ранее выпущенные под MIT материалы сохраняются. · Шрифты [Manrope](assets/fonts/manrope-LICENSE.txt) и [Unbounded](assets/fonts/unbounded-LICENSE.txt) распространяются по SIL Open Font License 1.1.
+
+### Дополнительные правила
+Гомоку — пять подряд на 7×7. Анти-крестики — собственная тройка означает поражение, поэтому игра требует избегать привычных комбинаций. Оба режима доступны с другом, ботом и тренировкой.

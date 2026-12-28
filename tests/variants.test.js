@@ -176,3 +176,13 @@ test('practice replay returns the original state after undo including infinity q
   const back=rules.position(record,2);
   assert.deepEqual(back,run('infinity',[0,4,1,5,7,6]));
 });
+
+test('Gomoku requires five contiguous cells and supports diagonal runs', () => {
+ assert.equal(run('gomoku',[0,40,8,41,16,42,24]).winner,'');
+ assert.equal(run('gomoku',[0,40,8,41,16,42,24,43,32]).winner,'X');
+});
+test('misere line loses and bot refuses an immediate self-defeat', () => {
+ const g=run('misere',[0,3,1,5]);
+ assert.equal(rules.play(g,{i:2}).winner,'O');
+ assert.notEqual(coach.choose(g,'master').i,2);
+});
