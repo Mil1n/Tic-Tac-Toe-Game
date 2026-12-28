@@ -1,6 +1,6 @@
 {
   "name": "neotac",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "NeoTac — local and online tic-tac-toe arcade",
   "engines": { "node": ">=22.14" },
